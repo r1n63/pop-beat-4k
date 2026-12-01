@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>POP BEAT 4K | 아케이드 리듬게임</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'sans-serif'],
+            display: ['"Fredoka"', '"Noto Sans KR"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #161129;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(244, 114, 182, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(56, 189, 248, 0.16) 0%, transparent 45%);
+    }
+    .keycap-btn {
+      box-shadow: 0 5px 0 #1e163b, 0 8px 15px rgba(0, 0, 0, 0.4);
+      transition: transform 0.06s ease, box-shadow 0.06s ease, background-color 0.08s ease;
+    }
+    .keycap-btn:active, .keycap-pressed {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #1e163b, 0 2px 6px rgba(0, 0, 0, 0.4);
+    }
+    @keyframes popBounce {
+      0% { transform: scale(0.75); opacity: 0.4; }
+      60% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popBounce 0.2s ease-out;
+    }
+    /* 움직임 줄이기 옵션 활성화 시 CSS 전환 및 애니메이션 즉시 정지 */
+    body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after {
+      animation: none !important;
+      transition: none !important;
+      transform: none !important;
+    }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col justify-between antialiased selection:bg-pink-400/30">
+
+  <!-- 상단 아케이드 헤더 & 사운드/효과 설정 -->
+  <header class="border-b border-purple-400/20 bg-[#1c1536]/90 backdrop-blur-md">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-xl bg-gradient-to-tr from-pink-500 to-amber-300 text-[#161129] font-display font-bold text-sm shadow">
+          ♪
+        </span>
+        <h1 class="font-display text-lg sm:text-xl font-bold tracking-wide text-white">
+          POP BEAT <span class="text-pink-400">4K</span>
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-2" role="group" aria-label="사운드 및 시각 효과 설정">
+        <button
+          type="button"
+          id="mute-toggle-btn"
+          aria-pressed="false"
+          class="px-3 py-1.5 rounded-full font-mono text-xs font-bold bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 border border-sky-400/40 transition focus:outline-none focus:ring-2 focus:ring-sky-300"
+        >
+          🔊 SFX ON
+        </button>
+        <button
+          type="button"
+          id="motion-toggle-btn"
+          aria-pressed="false"
+          class="px-3 py-1.5 rounded-full font-mono text-xs font-bold bg-pink-500/20 hover:bg-pink-500/35 text-pink-200 border border-pink-400/40 transition focus:outline-none focus:ring-2 focus:ring-pink-300"
+        >
+          ✨ FX ON
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 게임 스테이지 -->
+  <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start overflow-x-hidden">
+
+    <!-- 왼쪽 패널: 플레이 현황, 베스트 기록, 게임 가이드 -->
+    <section aria-label="플레이 현황 및 가이드" class="lg:col-span-5 space-y-3">
+
+      <!-- 현재 스테이지 현황 -->
+      <div class="bg-[#211942]/95 border-2 border-purple-400/25 rounded-3xl p-4 space-y-3 shadow-xl">
+        <div class="flex items-center justify-between border-b border-purple-400/20 pb-2">
+          <span class="font-display text-xs font-bold uppercase tracking-wider text-purple-200">STAGE STATUS</span>
+          <span id="status-badge" role="status" aria-live="polite" class="px-3 py-0.5 rounded-full text-xs font-bold bg-purple-500/20 text-pink-300 border border-pink-400/40">
+            READY
+          </span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-[#161129] border border-purple-400/20 rounded-2xl p-2">
+            <div class="text-[11px] text-purple-300 font-medium">SCORE</div>
+            <div class="font-display text-lg font-bold text-emerald-300 mt-0.5">
+              <span id="hit-count">0</span><span class="text-xs text-purple-300"> / 10</span>
+            </div>
+          </div>
+          <div class="bg-[#161129] border border-purple-400/20 rounded-2xl p-2">
+            <div class="text-[11px] text-purple-300 font-medium">LIFE</div>
+            <div id="life-display" class="font-mono text-base font-bold text-pink-400 mt-0.5 tracking-widest">
+              ♥♥♥
+            </div>
+          </div>
+          <div class="bg-[#161129] border border-purple-400/20 rounded-2xl p-2">
+            <div class="text-[11px] text-purple-300 font-medium">NOTES</div>
+            <div id="remaining-count" class="font-display text-lg font-bold text-sky-300 mt-0.5">
+              10
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-[#161129] border border-purple-400/20 rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+          <span class="font-mono text-[11px] text-purple-300 shrink-0">JUDGE</span>
+          <span id="last-action-log" class="font-mono text-xs font-bold text-amber-200 truncate">
+            시작 버튼을 눌러 스테이지에 입장하세요!
+          </span>
+        </div>
+      </div>
+
+      <!-- 내 최고 기록 -->
+      <div class="bg-[#211942]/95 border border-sky-400/30 rounded-3xl p-4 space-y-2.5 shadow-lg">
+        <div class="flex items-center justify-between border-b border-purple-400/20 pb-2">
+          <span class="font-display text-xs font-bold tracking-wider text-sky-300">MY RECORDS</span>
+          <span class="font-mono text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-200 border border-sky-400/30">
+            AUTO SAVED
+          </span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-[#161129] border border-sky-400/20 rounded-2xl p-2">
+            <div class="text-[11px] text-purple-300">BEST</div>
+            <div class="font-display text-base font-bold text-amber-300 mt-0.5">
+              <span id="record-best-hit">0</span><span class="text-[11px] text-purple-300"> / 10</span>
+            </div>
+          </div>
+          <div class="bg-[#161129] border border-sky-400/20 rounded-2xl p-2">
+            <div class="text-[11px] text-purple-300">CLEARS</div>
+            <div class="font-display text-base font-bold text-emerald-300 mt-0.5">
+              <span id="record-clear-count">0</span>
+            </div>
+          </div>
+          <div class="bg-[#161129] border border-sky-400/20 rounded-2xl p-2">
+            <div class="text-[11px] text-purple-300">PLAYS</div>
+            <div class="font-display text-base font-bold text-pink-300 mt-0.5">
+              <span id="record-play-count">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 게임 규칙 및 조작법 -->
+      <div class="bg-[#211942]/80 border border-purple-400/20 rounded-3xl p-4 space-y-2">
+        <h2 class="font-display text-xs font-bold tracking-wider text-pink-300 flex items-center gap-1.5">
+          <span>★</span> HOW TO PLAY
+        </h2>
+        <ul class="text-xs text-purple-100/90 space-y-1.5 list-disc pl-4 leading-relaxed">
+          <li><strong>클리어 조건:</strong> 10개의 노트 중 <strong class="text-emerald-300">7개 이상</strong> 판정에 성공하면 스테이지 클리어!</li>
+          <li><strong>실패 조건:</strong> 노트를 놓치거나 빈 레인을 눌러 <strong class="text-pink-400">라이프 3개</strong>가 모두 소진되면 실패합니다.</li>
+          <li><strong>키 조작:</strong> 키보드 <kbd class="px-1.5 py-0.5 bg-pink-500/20 border border-pink-400/40 rounded font-mono text-[11px] text-pink-200 font-bold">D</kbd> <kbd class="px-1.5 py-0.5 bg-sky-500/20 border border-sky-400/40 rounded font-mono text-[11px] text-sky-200 font-bold">F</kbd> <kbd class="px-1.5 py-0.5 bg-amber-400/20 border border-amber-300/40 rounded font-mono text-[11px] text-amber-200 font-bold">J</kbd> <kbd class="px-1.5 py-0.5 bg-emerald-500/20 border border-emerald-400/40 rounded font-mono text-[11px] text-emerald-200 font-bold">K</kbd> 또는 하단 버튼, 일시정지는 <kbd class="px-1 py-0.5 bg-purple-500/20 border border-purple-400/40 rounded font-mono text-[11px] text-purple-200 font-bold">P</kbd>입니다.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 오른쪽 패널: 4키 아케이드 리듬 머신 본체 -->
+    <section aria-label="리듬게임 스테이지" class="lg:col-span-7 flex flex-col items-center">
+      <div id="arcade-cabinet" class="w-full max-w-md bg-gradient-to-b from-[#2b2054] to-[#1e163d] border-2 border-purple-400/35 rounded-[2rem] p-3.5 sm:p-4 shadow-2xl relative">
+
+        <!-- 상단 스피커 & 일시정지 컨트롤 바 -->
+        <div class="flex items-center justify-between px-1.5 pb-2.5">
+          <div class="flex items-center gap-1.5" aria-hidden="true">
+            <span class="w-2.5 h-2.5 rounded-full bg-pink-400"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-300"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+          </div>
+          <span class="font-mono text-[11px] font-bold text-purple-200 tracking-wider">
+            4-KEY ARCADE · CLEAR ≥ 7
+          </span>
+          <button
+            type="button"
+            id="pause-btn"
+            disabled
+            class="px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold bg-amber-400/20 hover:bg-amber-400/35 disabled:opacity-40 disabled:pointer-events-none text-amber-200 border border-amber-300/40 transition focus:outline-none focus:ring-2 focus:ring-amber-300"
+          >
+            ⏸ PAUSE
+          </button>
+        </div>
+
+        <!-- 캔버스 레인 스크린 -->
+        <div id="canvas-wrapper" class="relative w-full h-[330px] sm:h-[360px] bg-[#120d24] rounded-2xl border-2 border-purple-400/30 overflow-hidden shadow-inner">
+          <canvas id="game-canvas" class="block w-full h-full"></canvas>
+
+          <!-- 시작 / 일시정지 / 성공 / 실패 오버레이 화면 -->
+          <div id="overlay-panel" class="absolute inset-0 bg-[#120d24]/88 backdrop-blur-sm flex flex-col items-center justify-center p-5 text-center space-y-3.5">
+            <div id="overlay-badge" class="font-mono text-xs font-bold px-3.5 py-1 rounded-full bg-pink-500/20 text-pink-300 border border-pink-400/40">
+              ★ READY TO GROOVE ★
+            </div>
+            <h2 id="overlay-title" class="font-display text-2xl sm:text-3xl font-bold text-white">
+              POP BEAT 4K
+            </h2>
+            <p id="overlay-desc" class="text-xs sm:text-sm text-purple-100 max-w-xs leading-relaxed">
+              10개의 컬러 노트가 리듬에 맞춰 내려옵니다!<br />
+              하단 링에 닿을 때 <strong class="text-pink-300">D · F · J · K</strong>를 눌러 7개 이상 성공하세요!
+            </p>
+            <button
+              type="button"
+              id="primary-action-btn"
+              class="px-7 py-3 rounded-2xl font-bold text-sm bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-400 hover:to-rose-300 active:scale-95 text-white shadow-lg shadow-pink-500/30 transition focus:outline-none focus:ring-2 focus:ring-amber-300"
+            >
+              ▶ 게임 시작하기
+            </button>
+          </div>
+        </div>
+
+        <!-- 하단 4색 아케이드 키캡 조작 버튼 -->
+        <div class="grid grid-cols-4 gap-2.5 mt-3.5">
+          <button type="button" data-lane="0" class="lane-btn keycap-btn py-3 rounded-2xl bg-pink-500/25 hover:bg-pink-500/40 border-2 border-pink-400/60 font-display font-bold text-lg text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-300">
+            D
+          </button>
+          <button type="button" data-lane="1" class="lane-btn keycap-btn py-3 rounded-2xl bg-sky-500/25 hover:bg-sky-500/40 border-2 border-sky-400/60 font-display font-bold text-lg text-sky-200 focus:outline-none focus:ring-2 focus:ring-sky-300">
+            F
+          </button>
+          <button type="button" data-lane="2" class="lane-btn keycap-btn py-3 rounded-2xl bg-amber-400/25 hover:bg-amber-400/40 border-2 border-amber-300/60 font-display font-bold text-lg text-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-300">
+            J
+          </button>
+          <button type="button" data-lane="3" class="lane-btn keycap-btn py-3 rounded-2xl bg-emerald-500/25 hover:bg-emerald-500/40 border-2 border-emerald-400/60 font-display font-bold text-lg text-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-300">
+            K
+          </button>
+        </div>
+
+        <!-- 하단 다시 시작 컨트롤 바 -->
+        <div class="mt-3.5 flex items-center justify-between pt-2.5 border-t border-purple-400/20">
+          <span id="elapsed-display" class="font-mono text-[11px] text-purple-300">TIME: 0.0s</span>
+          <button
+            type="button"
+            id="restart-btn"
+            class="px-4 py-1.5 rounded-xl font-mono text-xs font-bold bg-purple-500/25 hover:bg-purple-500/40 text-purple-100 border border-purple-400/40 transition focus:outline-none focus:ring-2 focus:ring-pink-300"
+          >
+            ↻ RESTART
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="border-t border-purple-400/20 py-3 text-center text-xs text-purple-300 font-mono">
+    POP BEAT 4K · RHYTHM ARCADE
+  </footer>
+
+  <script>
+    window.addEventListener('load', () => {
+      // ==========================================
+      // 1. 게임 설정 및 레인 컬러 팔레트
+      // ==========================================
+      const TOTAL_NOTES = 10;
+      const CLEAR_TARGET = 7;
+      const MAX_LIFE = 3;
+      const NOTE_SPEED = 270;
+      const HIT_WINDOW = 54;
+      const LANE_KEYS = ['d', 'f', 'j', 'k'];
+      const LANE_LABELS = ['D', 'F', 'J', 'K'];
+
+      const LANE_STYLES = [
+        { main: '#f472b6', glow: 'rgba(244, 114, 182, 0.28)', freq: 523.25 },
+        { main: '#38bdf8', glow: 'rgba(56, 189, 248, 0.28)',  freq: 659.25 },
+        { main: '#fbbf24', glow: 'rgba(251, 191, 36, 0.28)',  freq: 783.99 },
+        { main: '#34d399', glow: 'rgba(52, 211, 153, 0.28)',  freq: 987.77 }
+      ];
+
+      const NOTE_CHART = [
+        { lane: 0, spawnTime: 0.7 },
+        { lane: 1, spawnTime: 1.4 },
+        { lane: 2, spawnTime: 2.1 },
+        { lane: 3, spawnTime: 2.8 },
+        { lane: 1, spawnTime: 3.5 },
+        { lane: 2, spawnTime: 4.2 },
+        { lane: 0, spawnTime: 4.9 },
+        { lane: 3, spawnTime: 5.6 },
+        { lane: 1, spawnTime: 6.3 },
+        { lane: 2, spawnTime: 7.0 }
+      ];
+
+      // ==========================================
+      // 2. 사운드 / 시각 효과 옵션 상태
+      // ==========================================
+      let isMuted = false;
+      let isReduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (isReduceMotion) {
+        document.body.classList.add('reduce-motion');
+      }
+
+      // ==========================================
+      // 3. 보존 기록(localStorage) 및 현재 판 상태 분리
+      // ==========================================
+      const STORAGE_KEY = 'popbeat4k_records_v1';
+      const DEFAULT_RECORDS = Object.freeze({
+        bestHit: 0,
+        clearCount: 0,
+        playCount: 0
+      });
+
+      let persistentRecords = { ...DEFAULT_RECORDS };
+
+      function isValidRecordShape(data) {
+        if (typeof data !== 'object' || data === null || Array.isArray(data)) return false;
+        const { bestHit, clearCount, playCount } = data;
+        if (!Number.isInteger(bestHit) || bestHit < 0 || bestHit > TOTAL_NOTES) return false;
+        if (!Number.isInteger(clearCount) || clearCount < 0) return false;
+        if (!Number.isInteger(playCount) || playCount < 0) return false;
+        if (clearCount > playCount) return false;
+        return true;
+      }
+
+      function saveRecordsSafe(recordsObj) {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(recordsObj));
+        } catch (err) {
+          // 안전 처리
+        }
+      }
+
+      function loadAndVerifyRecords() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw === null || raw.trim() === '') {
+            persistentRecords = { ...DEFAULT_RECORDS };
+            saveRecordsSafe(persistentRecords);
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          if (!isValidRecordShape(parsed)) {
+            persistentRecords = { ...DEFAULT_RECORDS };
+            saveRecordsSafe(persistentRecords);
+            return;
+          }
+          persistentRecords = {
+            bestHit: parsed.bestHit,
+            clearCount: parsed.clearCount,
+            playCount: parsed.playCount
+          };
+        } catch (err) {
+          persistentRecords = { ...DEFAULT_RECORDS };
+          saveRecordsSafe(persistentRecords);
+        }
+      }
+
+      // 현재 판 상태값 (새 판마다 초기화)
+      let gameState = 'IDLE';
+      let hitCount = 0;
+      let missCount = 0;
+      let combo = 0;
+      let life = MAX_LIFE;
+      let elapsedTime = 0;
+      let lastFrameTime = 0;
+      let animationFrameId = null;
+      let notes = [];
+      let laneFlashTimers = [0, 0, 0, 0];
+      let floatingJudge = null;
+
+      // 이벤트 전용 시각 효과 상태
+      let hitParticles = [];
+      let hitShockwaves = [];
+      let missShakeTimer = 0;
+
+      // ==========================================
+      // 4. 사운드 및 시각 효과 엔진
+      // ==========================================
+      let audioCtx = null;
+      let masterGainNode = null;
+
+      function ensureAudioContext() {
+        try {
+          if (!audioCtx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (AudioContext) {
+              audioCtx = new AudioContext();
+              masterGainNode = audioCtx.createGain();
+              masterGainNode.gain.setValueAtTime(isMuted ? 0 : 1, audioCtx.currentTime);
+              masterGainNode.connect(audioCtx.destination);
+            }
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+        } catch (err) {
+          // 오디오 차단 환경 무시
+        }
+      }
+
+      function triggerEventSound(eventType, freq = 523.25) {
+        if (isMuted) return;
+        ensureAudioContext();
+        if (!audioCtx || !masterGainNode) return;
+
+        try {
+          const now = audioCtx.currentTime;
+          if (eventType === 'HIT') {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+            osc.connect(gain);
+            gain.connect(masterGainNode);
+            osc.start(now);
+            osc.stop(now + 0.16);
+          } else if (eventType === 'MISS') {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(155, now);
+            osc.frequency.linearRampToValueAtTime(110, now + 0.14);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+            osc.connect(gain);
+            gain.connect(masterGainNode);
+            osc.start(now);
+            osc.stop(now + 0.14);
+          } else if (eventType === 'CLEAR') {
+            [523.25, 659.25, 783.99, 1046.5].forEach((noteFreq, idx) => {
+              const osc = audioCtx.createOscillator();
+              const gain = audioCtx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(noteFreq, now + idx * 0.08);
+              gain.gain.setValueAtTime(0.14, now + idx * 0.08);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.25);
+              osc.connect(gain);
+              gain.connect(masterGainNode);
+              osc.start(now + idx * 0.08);
+              osc.stop(now + idx * 0.08 + 0.25);
+            });
+          } else if (eventType === 'FAIL') {
+            [329.63, 261.63, 196.0].forEach((noteFreq, idx) => {
+              const osc = audioCtx.createOscillator();
+              const gain = audioCtx.createGain();
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(noteFreq, now + idx * 0.11);
+              gain.gain.setValueAtTime(0.09, now + idx * 0.11);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.24);
+              osc.connect(gain);
+              gain.connect(masterGainNode);
+              osc.start(now + idx * 0.11);
+              osc.stop(now + idx * 0.11 + 0.24);
+            });
+          }
+        } catch (err) {
+          // 예외 무시
+        }
+      }
+
+      function triggerEventVisualEffect(eventType, laneIndex) {
+        if (isReduceMotion) return;
+
+        const w = canvas.width;
+        const h = canvas.height;
+        const laneWidth = w / 4;
+        const centerX = laneIndex * laneWidth + laneWidth / 2;
+        const hitLineY = h - 50;
+
+        if (eventType === 'HIT') {
+          const color = LANE_STYLES[laneIndex].main;
+          hitShockwaves.push({
+            x: centerX,
+            y: hitLineY,
+            radius: 20,
+            maxRadius: 56,
+            alpha: 0.9,
+            color
+          });
+          for (let i = 0; i < 10; i++) {
+            const angle = (Math.PI * 2 * i) / 10 + Math.random() * 0.3;
+            const speed = 70 + Math.random() * 95;
+            hitParticles.push({
+              x: centerX,
+              y: hitLineY,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 35,
+              life: 0.38,
+              maxLife: 0.38,
+              size: 3.5 + Math.random() * 2.5,
+              color
+            });
+          }
+        } else if (eventType === 'MISS') {
+          missShakeTimer = 0.16;
+        }
+      }
+
+      // DOM 요소
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+      const canvasWrapper = document.getElementById('canvas-wrapper');
+      const arcadeCabinet = document.getElementById('arcade-cabinet');
+
+      const muteToggleBtn = document.getElementById('mute-toggle-btn');
+      const motionToggleBtn = document.getElementById('motion-toggle-btn');
+
+      const statusBadge = document.getElementById('status-badge');
+      const hitCountEl = document.getElementById('hit-count');
+      const lifeDisplayEl = document.getElementById('life-display');
+      const remainingCountEl = document.getElementById('remaining-count');
+      const lastActionLogEl = document.getElementById('last-action-log');
+      const elapsedDisplayEl = document.getElementById('elapsed-display');
+
+      const recordBestHitEl = document.getElementById('record-best-hit');
+      const recordClearCountEl = document.getElementById('record-clear-count');
+      const recordPlayCountEl = document.getElementById('record-play-count');
+
+      const overlayPanel = document.getElementById('overlay-panel');
+      const overlayBadge = document.getElementById('overlay-badge');
+      const overlayTitle = document.getElementById('overlay-title');
+      const overlayDesc = document.getElementById('overlay-desc');
+      const primaryActionBtn = document.getElementById('primary-action-btn');
+      const pauseBtn = document.getElementById('pause-btn');
+      const restartBtn = document.getElementById('restart-btn');
+      const laneButtons = Array.from(document.querySelectorAll('.lane-btn'));
+
+      // ==========================================
+      // 5. 설정 옵션 버튼 UI 및 즉시 반영
+      // ==========================================
+      function syncOptionButtonsUI() {
+        muteToggleBtn.setAttribute('aria-pressed', String(isMuted));
+        if (isMuted) {
+          muteToggleBtn.textContent = '🔇 MUTE';
+          muteToggleBtn.className = 'px-3 py-1.5 rounded-full font-mono text-xs font-bold bg-slate-700/80 text-slate-300 border border-slate-500/60 focus:outline-none focus:ring-2 focus:ring-sky-300';
+        } else {
+          muteToggleBtn.textContent = '🔊 SFX ON';
+          muteToggleBtn.className = 'px-3 py-1.5 rounded-full font-mono text-xs font-bold bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 border border-sky-400/40 focus:outline-none focus:ring-2 focus:ring-sky-300';
+        }
+
+        motionToggleBtn.setAttribute('aria-pressed', String(isReduceMotion));
+        if (isReduceMotion) {
+          motionToggleBtn.textContent = '🛑 FX OFF';
+          motionToggleBtn.className = 'px-3 py-1.5 rounded-full font-mono text-xs font-bold bg-amber-400/25 text-amber-200 border border-amber-300/50 focus:outline-none focus:ring-2 focus:ring-pink-300';
+        } else {
+          motionToggleBtn.textContent = '✨ FX ON';
+          motionToggleBtn.className = 'px-3 py-1.5 rounded-full font-mono text-xs font-bold bg-pink-500/20 hover:bg-pink-500/35 text-pink-200 border border-pink-400/40 focus:outline-none focus:ring-2 focus:ring-pink-300';
+        }
+      }
+
+      muteToggleBtn.addEventListener('click', () => {
+        isMuted = !isMuted;
+        if (audioCtx && masterGainNode) {
+          masterGainNode.gain.setValueAtTime(isMuted ? 0 : 1, audioCtx.currentTime);
+        }
+        syncOptionButtonsUI();
+      });
+
+      motionToggleBtn.addEventListener('click', () => {
+        isReduceMotion = !isReduceMotion;
+        if (isReduceMotion) {
+          document.body.classList.add('reduce-motion');
+          hitParticles = [];
+          hitShockwaves = [];
+          missShakeTimer = 0;
+          laneFlashTimers = [0, 0, 0, 0];
+          arcadeCabinet.style.transform = '';
+          drawBoard();
+        } else {
+          document.body.classList.remove('reduce-motion');
+        }
+        syncOptionButtonsUI();
+      });
+
+      // ==========================================
+      // 6. 반응형 캔버스 초기화 및 상태 UI 갱신
+      // ==========================================
+      function resizeCanvas() {
+        const rect = canvasWrapper.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          canvas.width = rect.width;
+          canvas.height = rect.height;
+          drawBoard();
+        }
+      }
+      window.addEventListener('resize', resizeCanvas);
+
+      function renderPersistentRecordsUI() {
+        recordBestHitEl.textContent = String(persistentRecords.bestHit);
+        recordClearCountEl.textContent = String(persistentRecords.clearCount);
+        recordPlayCountEl.textContent = String(persistentRecords.playCount);
+      }
+
+      function updateStatusUI(logText) {
+        hitCountEl.textContent = String(hitCount);
+        lifeDisplayEl.textContent = '♥'.repeat(Math.max(0, life)) + '♡'.repeat(Math.max(0, MAX_LIFE - life));
+        const processed = hitCount + missCount;
+        remainingCountEl.textContent = String(Math.max(0, TOTAL_NOTES - processed));
+        elapsedDisplayEl.textContent = `TIME: ${elapsedTime.toFixed(1)}s`;
+
+        if (logText) {
+          lastActionLogEl.textContent = logText;
+          if (!isReduceMotion) {
+            lastActionLogEl.classList.remove('animate-pop');
+            void lastActionLogEl.offsetWidth;
+            lastActionLogEl.classList.add('animate-pop');
+          }
+        }
+
+        if (gameState === 'IDLE') {
+          statusBadge.textContent = 'READY';
+          statusBadge.className = 'px-3 py-0.5 rounded-full text-xs font-bold bg-purple-500/20 text-pink-300 border border-pink-400/40';
+          pauseBtn.disabled = true;
+          pauseBtn.textContent = '⏸ PAUSE';
+        } else if (gameState === 'PLAYING') {
+          statusBadge.textContent = 'PLAYING';
+          statusBadge.className = 'px-3 py-0.5 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-400/40';
+          pauseBtn.disabled = false;
+          pauseBtn.textContent = '⏸ PAUSE';
+        } else if (gameState === 'PAUSED') {
+          statusBadge.textContent = 'PAUSED';
+          statusBadge.className = 'px-3 py-0.5 rounded-full text-xs font-bold bg-amber-400/25 text-amber-200 border border-amber-300/50';
+          pauseBtn.disabled = false;
+          pauseBtn.textContent = '▶ RESUME';
+        } else if (gameState === 'CLEAR') {
+          statusBadge.textContent = 'CLEAR';
+          statusBadge.className = 'px-3 py-0.5 rounded-full text-xs font-bold bg-emerald-500/25 text-emerald-300 border border-emerald-400/50';
+          pauseBtn.disabled = true;
+          pauseBtn.textContent = '⏸ PAUSE';
+        } else if (gameState === 'FAIL') {
+          statusBadge.textContent = 'GAME OVER';
+          statusBadge.className = 'px-3 py-0.5 rounded-full text-xs font-bold bg-rose-500/25 text-rose-300 border border-rose-400/50';
+          pauseBtn.disabled = true;
+          pauseBtn.textContent = '⏸ PAUSE';
+        }
+      }
+
+      // ==========================================
+      // 7. 새 게임 초기화, 일시정지/재개 및 종료 처리
+      // ==========================================
+      function resetAndStartGame() {
+        if (animationFrameId !== null) {
+          cancelAnimationFrame(animationFrameId);
+          animationFrameId = null;
+        }
+
+        gameState = 'PLAYING';
+        hitCount = 0;
+        missCount = 0;
+        combo = 0;
+        life = MAX_LIFE;
+        elapsedTime = 0;
+        laneFlashTimers = [0, 0, 0, 0];
+        floatingJudge = null;
+        hitParticles = [];
+        hitShockwaves = [];
+        missShakeTimer = 0;
+        arcadeCabinet.style.transform = '';
+
+        notes = NOTE_CHART.map((item, idx) => ({
+          id: idx + 1,
+          lane: item.lane,
+          spawnTime: item.spawnTime,
+          y: -30,
+          status: 'PENDING'
+        }));
+
+        overlayPanel.classList.add('hidden');
+        updateStatusUI('STAGE START! 리듬에 맞춰 키를 누르세요');
+
+        lastFrameTime = performance.now();
+        animationFrameId = requestAnimationFrame(gameLoop);
+      }
+
+      function pauseGame(reasonText = '게임 일시정지') {
+        if (gameState !== 'PLAYING') return;
+        gameState = 'PAUSED';
+        if (animationFrameId !== null) {
+          cancelAnimationFrame(animationFrameId);
+          animationFrameId = null;
+        }
+        arcadeCabinet.style.transform = '';
+
+        overlayPanel.classList.remove('hidden');
+        overlayBadge.textContent = '⏸ PAUSED ⏸';
+        overlayBadge.className = 'font-mono text-xs font-bold px-3.5 py-1 rounded-full bg-amber-400/25 text-amber-200 border border-amber-300/50';
+        overlayTitle.textContent = 'PAUSED';
+        overlayDesc.innerHTML = `현재 기록: <strong class="text-emerald-300">${hitCount} / 10</strong> · 남은 라이프 <strong class="text-pink-300">${life}</strong>`;
+        primaryActionBtn.textContent = '▶ 계속하기';
+        updateStatusUI(reasonText);
+        drawBoard();
+      }
+
+      function resumeGame() {
+        if (gameState !== 'PAUSED') return;
+        gameState = 'PLAYING';
+        overlayPanel.classList.add('hidden');
+        updateStatusUI('RESUME! 이어서 플레이합니다');
+        lastFrameTime = performance.now();
+        animationFrameId = requestAnimationFrame(gameLoop);
+      }
+
+      function finishGame(resultState) {
+        if (gameState === 'CLEAR' || gameState === 'FAIL') return;
+        gameState = resultState;
+        if (animationFrameId !== null) {
+          cancelAnimationFrame(animationFrameId);
+          animationFrameId = null;
+        }
+        arcadeCabinet.style.transform = '';
+
+        persistentRecords.playCount += 1;
+        if (hitCount > persistentRecords.bestHit) {
+          persistentRecords.bestHit = hitCount;
+        }
+        if (resultState === 'CLEAR') {
+          persistentRecords.clearCount += 1;
+        }
+        saveRecordsSafe(persistentRecords);
+        renderPersistentRecordsUI();
+
+        overlayPanel.classList.remove('hidden');
+
+        if (resultState === 'CLEAR') {
+          triggerEventSound('CLEAR');
+          overlayBadge.textContent = '★ STAGE CLEAR ★';
+          overlayBadge.className = 'font-mono text-xs font-bold px-3.5 py-1 rounded-full bg-emerald-500/25 text-emerald-300 border border-emerald-400/50';
+          overlayTitle.textContent = 'STAGE CLEAR!';
+          overlayDesc.innerHTML = `총 10개 중 <strong class="text-emerald-300">${hitCount}개</strong> 판정에 성공했습니다!`;
+          primaryActionBtn.textContent = '▶ 다시 플레이';
+          updateStatusUI(`STAGE CLEAR! (${hitCount}/${TOTAL_NOTES})`);
+        } else {
+          triggerEventSound('FAIL');
+          overlayBadge.textContent = '✕ GAME OVER ✕';
+          overlayBadge.className = 'font-mono text-xs font-bold px-3.5 py-1 rounded-full bg-rose-500/25 text-rose-300 border border-rose-400/50';
+          overlayTitle.textContent = 'GAME OVER';
+          overlayDesc.innerHTML = `라이프가 모두 소진되었습니다. (이번 판 성공: <strong class="text-amber-200">${hitCount}개</strong>)`;
+          primaryActionBtn.textContent = '↻ 다시 도전하기';
+          updateStatusUI('GAME OVER · 다시 도전해 보세요!');
+        }
+      }
+
+      // ==========================================
+      // 8. 핵심 조작 처리: 1회 입력 = 1회 상태 변화
+      // ==========================================
+      function handleLaneInput(laneIndex) {
+        if (gameState !== 'PLAYING') return;
+
+        if (!isReduceMotion) {
+          laneFlashTimers[laneIndex] = 0.18;
+          const btn = laneButtons[laneIndex];
+          if (btn) {
+            btn.classList.add('keycap-pressed', 'brightness-125');
+            setTimeout(() => {
+              btn.classList.remove('keycap-pressed', 'brightness-125');
+            }, 110);
+          }
+        }
+
+        const hitLineY = canvas.height - 50;
+
+        let targetNote = null;
+        let minDistance = Infinity;
+
+        for (let i = 0; i < notes.length; i++) {
+          const n = notes[i];
+          if (n.lane === laneIndex && n.status === 'PENDING' && elapsedTime >= n.spawnTime) {
+            const dist = Math.abs(n.y - hitLineY);
+            if (dist <= HIT_WINDOW && dist < minDistance) {
+              minDistance = dist;
+              targetNote = n;
+            }
+          }
+        }
+
+        if (targetNote) {
+          targetNote.status = 'HIT';
+          hitCount += 1;
+          combo += 1;
+          triggerEventSound('HIT', LANE_STYLES[laneIndex].freq);
+          triggerEventVisualEffect('HIT', laneIndex);
+
+          floatingJudge = {
+            text: minDistance <= 22 ? 'PERFECT! ★' : 'GREAT! ♪',
+            color: LANE_STYLES[laneIndex].main,
+            alpha: 1.0,
+            yOffset: 0
+          };
+          updateStatusUI(`[${LANE_LABELS[laneIndex]}] HIT! (${combo} COMBO)`);
+          checkRoundEnd();
+        } else {
+          life -= 1;
+          combo = 0;
+          triggerEventSound('MISS');
+          triggerEventVisualEffect('MISS', laneIndex);
+
+          floatingJudge = {
+            text: 'MISS!',
+            color: '#fb7185',
+            alpha: 1.0,
+            yOffset: 0
+          };
+          updateStatusUI(`[${LANE_LABELS[laneIndex]}] MISS! (LIFE -1)`);
+          if (life <= 0) {
+            finishGame('FAIL');
+          }
+        }
+      }
+
+      function checkRoundEnd() {
+        if (gameState !== 'PLAYING') return;
+        if (life <= 0) {
+          finishGame('FAIL');
+          return;
+        }
+        const processed = hitCount + missCount;
+        if (processed >= TOTAL_NOTES) {
+          if (hitCount >= CLEAR_TARGET) {
+            finishGame('CLEAR');
+          } else {
+            finishGame('FAIL');
+          }
+        }
+      }
+
+      // ==========================================
+      // 9. 게임 루프 및 캔버스 렌더링
+      // ==========================================
+      function gameLoop(now) {
+        if (gameState !== 'PLAYING') return;
+
+        const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+        lastFrameTime = now;
+        elapsedTime += dt;
+        elapsedDisplayEl.textContent = `TIME: ${elapsedTime.toFixed(1)}s`;
+
+        const hitLineY = canvas.height - 50;
+
+        for (let i = 0; i < 4; i++) {
+          if (laneFlashTimers[i] > 0) {
+            laneFlashTimers[i] = Math.max(0, laneFlashTimers[i] - dt);
+          }
+        }
+
+        if (!isReduceMotion && missShakeTimer > 0) {
+          missShakeTimer = Math.max(0, missShakeTimer - dt);
+          const offsetX = missShakeTimer > 0 ? (Math.random() - 0.5) * 8 : 0;
+          arcadeCabinet.style.transform = missShakeTimer > 0 ? `translateX(${offsetX}px)` : '';
+        } else {
+          arcadeCabinet.style.transform = '';
+        }
+
+        for (let i = hitShockwaves.length - 1; i >= 0; i--) {
+          const sw = hitShockwaves[i];
+          sw.radius += dt * 150;
+          sw.alpha -= dt * 3.2;
+          if (sw.alpha <= 0 || sw.radius >= sw.maxRadius) {
+            hitShockwaves.splice(i, 1);
+          }
+        }
+
+        for (let i = hitParticles.length - 1; i >= 0; i--) {
+          const p = hitParticles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 260 * dt;
+          p.life -= dt;
+          if (p.life <= 0) {
+            hitParticles.splice(i, 1);
+          }
+        }
+
+        if (floatingJudge && floatingJudge.alpha > 0) {
+          floatingJudge.alpha = Math.max(0, floatingJudge.alpha - dt * 1.8);
+          if (!isReduceMotion) {
+            floatingJudge.yOffset -= dt * 28;
+          }
+        }
+
+        for (let i = 0; i < notes.length; i++) {
+          const n = notes[i];
+          if (n.status === 'PENDING' && elapsedTime >= n.spawnTime) {
+            n.y = (elapsedTime - n.spawnTime) * NOTE_SPEED;
+
+            if (n.y > hitLineY + HIT_WINDOW) {
+              n.status = 'MISS';
+              missCount += 1;
+              life -= 1;
+              combo = 0;
+              triggerEventSound('MISS');
+              triggerEventVisualEffect('MISS', n.lane);
+
+              floatingJudge = {
+                text: 'MISS!',
+                color: '#fb7185',
+                alpha: 1.0,
+                yOffset: 0
+              };
+              updateStatusUI(`[${LANE_LABELS[n.lane]}] MISS! (LIFE -1)`);
+              if (life <= 0) {
+                finishGame('FAIL');
+                return;
+              }
+            }
+          }
+        }
+
+        drawBoard();
+        checkRoundEnd();
+
+        if (gameState === 'PLAYING') {
+          animationFrameId = requestAnimationFrame(gameLoop);
+        }
+      }
+
+      function drawBoard() {
+        const w = canvas.width;
+        const h = canvas.height;
+        const laneWidth = w / 4;
+        const hitLineY = h - 50;
+
+        ctx.fillStyle = '#120d24';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = 'rgba(167, 139, 250, 0.08)';
+        ctx.lineWidth = 1;
+        for (let y = 36; y < hitLineY; y += 52) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+
+        for (let i = 0; i < 4; i++) {
+          const x = i * laneWidth;
+          const centerX = x + laneWidth / 2;
+          const style = LANE_STYLES[i];
+
+          if (!isReduceMotion && laneFlashTimers[i] > 0) {
+            const grad = ctx.createLinearGradient(0, hitLineY, 0, 36);
+            grad.addColorStop(0, style.glow);
+            grad.addColorStop(1, 'rgba(18, 13, 36, 0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(x, 0, laneWidth, hitLineY);
+          }
+
+          if (i > 0) {
+            ctx.strokeStyle = 'rgba(192, 132, 252, 0.18)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, h);
+            ctx.stroke();
+          }
+
+          ctx.beginPath();
+          ctx.arc(centerX, hitLineY, 20, 0, Math.PI * 2);
+          ctx.fillStyle = (!isReduceMotion && laneFlashTimers[i] > 0) ? style.glow : 'rgba(30, 22, 61, 0.9)';
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = style.main;
+          ctx.stroke();
+
+          ctx.fillStyle = style.main;
+          ctx.font = 'bold 13px "Fredoka", "JetBrains Mono", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(LANE_LABELS[i], centerX, hitLineY + 35);
+        }
+
+        ctx.strokeStyle = 'rgba(244, 114, 182, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, hitLineY);
+        ctx.lineTo(w, hitLineY);
+        ctx.stroke();
+
+        if (!isReduceMotion) {
+          for (let i = 0; i < hitShockwaves.length; i++) {
+            const sw = hitShockwaves[i];
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, sw.alpha);
+            ctx.strokeStyle = sw.color;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          for (let i = 0; i < hitParticles.length; i++) {
+            const p = hitParticles[i];
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        if ((gameState === 'PLAYING' || gameState === 'PAUSED') && combo > 0) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+          ctx.font = 'bold 42px "Fredoka", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${combo}`, w / 2, h / 2 - 10);
+
+          ctx.fillStyle = 'rgba(244, 114, 182, 0.35)';
+          ctx.font = 'bold 12px "Fredoka", sans-serif';
+          ctx.fillText('COMBO', w / 2, h / 2 + 10);
+        }
+
+        if (floatingJudge && floatingJudge.alpha > 0) {
+          ctx.save();
+          ctx.globalAlpha = floatingJudge.alpha;
+          ctx.fillStyle = floatingJudge.color;
+          ctx.font = 'bold 19px "Fredoka", "Noto Sans KR", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(floatingJudge.text, w / 2, hitLineY - 54 + floatingJudge.yOffset);
+          ctx.restore();
+        }
+
+        for (let i = 0; i < notes.length; i++) {
+          const n = notes[i];
+          if (n.status === 'PENDING' && elapsedTime >= n.spawnTime) {
+            const style = LANE_STYLES[n.lane];
+            const noteW = laneWidth - 20;
+            const noteH = 20;
+            const noteX = n.lane * laneWidth + 10;
+            const noteY = n.y - noteH / 2;
+
+            ctx.fillStyle = style.main;
+            ctx.beginPath();
+            ctx.roundRect(noteX, noteY, noteW, noteH, 10);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+            ctx.beginPath();
+            ctx.roundRect(noteX + 6, noteY + 3, noteW - 12, 4, 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // ==========================================
+      // 10. 이벤트 리스너 및 부팅 초기화
+      // ==========================================
+      primaryActionBtn.addEventListener('click', () => {
+        if (gameState === 'PAUSED') {
+          resumeGame();
+        } else {
+          resetAndStartGame();
+        }
+      });
+
+      pauseBtn.addEventListener('click', () => {
+        if (gameState === 'PLAYING') {
+          pauseGame('PAUSED');
+        } else if (gameState === 'PAUSED') {
+          resumeGame();
+        }
+      });
+
+      restartBtn.addEventListener('click', () => {
+        resetAndStartGame();
+      });
+
+      laneButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const lane = Number(btn.dataset.lane);
+          handleLaneInput(lane);
+        });
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
+        const key = e.key.toLowerCase();
+
+        if (key === 'p' || key === 'escape') {
+          if (gameState === 'PLAYING') {
+            e.preventDefault();
+            pauseGame('PAUSED');
+          } else if (gameState === 'PAUSED') {
+            e.preventDefault();
+            resumeGame();
+          }
+          return;
+        }
+
+        const laneIndex = LANE_KEYS.indexOf(key);
+        if (laneIndex !== -1) {
+          e.preventDefault();
+          handleLaneInput(laneIndex);
+        }
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && gameState === 'PLAYING') {
+          pauseGame('PAUSED');
+        }
+      });
+
+      window.addEventListener('blur', () => {
+        if (gameState === 'PLAYING') {
+          pauseGame('PAUSED');
+        }
+      });
+
+      syncOptionButtonsUI();
+      loadAndVerifyRecords();
+      renderPersistentRecordsUI();
+      resizeCanvas();
+      updateStatusUI('시작 버튼을 눌러 스테이지에 입장하세요!');
+    });
+  </script>
+</body>
+</html>
